@@ -31,15 +31,24 @@ export class BitmovinAdTracker extends nrvideo.VideoTracker {
   // }
 
   registerListeners() {
+    // Bind once so unregisterListeners() removes the same function references.
+    this.onAdBreakStarted = this.onAdBreakStarted.bind(this);
+    this.onAdBreakFinished = this.onAdBreakFinished.bind(this);
+    this.onAdStarted = this.onAdStarted.bind(this);
+    this.onAdFinished = this.onAdFinished.bind(this);
+    this.onAdSkipped = this.onAdSkipped.bind(this);
+    this.onAdClicked = this.onAdClicked.bind(this);
+    this.onAdQuartile = this.onAdQuartile.bind(this);
+    this.onAdError = this.onAdError.bind(this);
 
-    this.player.on('adbreakstarted', this.onAdBreakStarted.bind(this));
-    this.player.on('adbreakfinished', this.onAdBreakFinished.bind(this));
-    this.player.on('adstarted', this.onAdStarted.bind(this));
-    this.player.on('adfinished', this.onAdFinished.bind(this));
-    this.player.on('adskipped', this.onAdSkipped.bind(this));
-    this.player.on('adclicked', this.onAdClicked.bind(this));
-    this.player.on('adquartile', this.onAdQuartile.bind(this));
-    this.player.on('aderror', this.onAdError.bind(this));
+    this.player.on('adbreakstarted', this.onAdBreakStarted);
+    this.player.on('adbreakfinished', this.onAdBreakFinished);
+    this.player.on('adstarted', this.onAdStarted);
+    this.player.on('adfinished', this.onAdFinished);
+    this.player.on('adskipped', this.onAdSkipped);
+    this.player.on('adclicked', this.onAdClicked);
+    this.player.on('adquartile', this.onAdQuartile);
+    this.player.on('aderror', this.onAdError);
   }
 
   unregisterListeners() {

@@ -260,11 +260,6 @@ export default class BitmovinTracker extends nrvideo.VideoTracker {
   }
 
   unregisterListeners() {
-    console.log('Bitmovin player unregister', bitmovin.player);
-    console.log('Bitmovin player unregister2', bitmovin.player.PlayerEvent);
-    // let ev = bitmovin.player.PlayerEvent;
-    // let ev = PlayerEvent;
-
     this.player.off('sourceloaded', this.onDownload);
     this.player.off('ready', this.onReady);
     this.player.off('play', this.onPlay);
