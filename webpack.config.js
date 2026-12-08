@@ -104,6 +104,9 @@ module.exports = [
           use: {
             loader: 'babel-loader',
             options: {
+              // Skip .babelrc: its CommonJS module transform makes webpack export the whole
+              // exports object as the ESM default (webpack >= 5.102) instead of the class.
+              babelrc: false,
               presets: [
                 ['@babel/preset-env', { targets: 'defaults', modules: false }],
               ],
@@ -191,6 +194,9 @@ module.exports = [
           use: {
             loader: 'babel-loader',
             options: {
+              // Skip .babelrc: its CommonJS module transform makes webpack export the whole
+              // exports object as the ESM default (webpack >= 5.102) instead of the class.
+              babelrc: false,
               presets: [
                 ['@babel/preset-env', { targets: 'defaults', modules: false }],
               ],
