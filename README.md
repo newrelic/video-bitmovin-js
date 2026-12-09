@@ -42,10 +42,15 @@ $ yarn add @newrelic/video-bitmovin
 
 ## Instantiating the Bitmovin Tracker
 
+Import from the `/browser` subpath. This build includes only the browser agent pipeline and excludes the connected-device (Vega) code, so the bundle is smaller. The root import (`import BitmovinTracker from '@newrelic/video-bitmovin'`) still works and tracks the same events.
+
 ```javascript
-// Add import statement
 import { BitmovinTracker } from '@newrelic/video-bitmovin/browser';
-// Add a BitmovinTracker
+
+// Create the Bitmovin player (loaded from the Bitmovin CDN or the bitmovin-player package)
+const player = new bitmovin.player.Player(document.getElementById('player'), {
+  key: 'YOUR_BITMOVIN_PLAYER_KEY',
+});
 
 // Get Application info from onboarding steps of new relic, from tiles Place a JavaScript Snippet Code
 const options = {
@@ -58,12 +63,14 @@ const options = {
 
 const tracker = new BitmovinTracker(player, options);
 
+player.load({ dash: 'https://example.com/stream.mpd' });
+
 // For setting userId
 tracker.setUserId('userId');
 
 // For Sending custom Attributes
 
-tracker.sendOptions({
+tracker.setOptions({
   customData: {
     contentTitle: 'Override Existing Title',
     customPlayerName: 'myGreatPlayer',
@@ -71,9 +78,9 @@ tracker.sendOptions({
   },
 });
 
-// For Sending custom Action with Attributes
+// For sending a custom action with attributes (the second argument names its timeSince attribute)
 
-tracker.sendCustom('CUSTOM_ACTION', {
+tracker.sendCustom('CUSTOM_ACTION', 'timeSinceCustomAction', {
   test1: 'value1',
   test2: 'value2',
 });
