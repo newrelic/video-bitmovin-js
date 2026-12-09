@@ -1,3 +1,6 @@
+## [5.0.0](https://github.com/newrelic/video-bitmovin-js/compare/v4.0.0...v5.0.0) (2026-12-09)
+- **feat: upgrade to video-core v5 with browser entry and exports map**
+
 # CHANGELOG
 
 All notable changes to this project will be documented in this file.
