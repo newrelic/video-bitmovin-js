@@ -42,10 +42,15 @@ $ yarn add @newrelic/video-bitmovin
 
 ## Instantiating the Bitmovin Tracker
 
+Import from the `/browser` subpath. This build includes only the browser agent pipeline and excludes the connected-device (Vega) code, so the bundle is smaller. The root import (`import BitmovinTracker from '@newrelic/video-bitmovin'`) still works and tracks the same events.
+
 ```javascript
-// Add import statement
-import BitmovinTracker from '@newrelic/video-bitmovin';
-// Add a BitmovinTracker
+import { BitmovinTracker } from '@newrelic/video-bitmovin/browser';
+
+// Create the Bitmovin player (loaded from the Bitmovin CDN or the bitmovin-player package)
+const player = new bitmovin.player.Player(document.getElementById('player'), {
+  key: 'YOUR_BITMOVIN_PLAYER_KEY',
+});
 
 // Get Application info from onboarding steps of new relic, from tiles Place a JavaScript Snippet Code
 const options = {
@@ -58,12 +63,14 @@ const options = {
 
 const tracker = new BitmovinTracker(player, options);
 
+player.load({ dash: 'https://example.com/stream.mpd' });
+
 // For setting userId
 tracker.setUserId('userId');
 
 // For Sending custom Attributes
 
-tracker.sendOptions({
+tracker.setOptions({
   customData: {
     contentTitle: 'Override Existing Title',
     customPlayerName: 'myGreatPlayer',
@@ -71,9 +78,9 @@ tracker.sendOptions({
   },
 });
 
-// For Sending custom Action with Attributes
+// For sending a custom action with attributes (the second argument names its timeSince attribute)
 
-tracker.sendCustom('CUSTOM_ACTION', {
+tracker.sendCustom('CUSTOM_ACTION', 'timeSinceCustomAction', {
   test1: 'value1',
   test2: 'value2',
 });
@@ -91,6 +98,52 @@ To understand which actions and attributes are captured and emitted by the Bitmo
 New Relic hosts and moderates an online forum where customers can interact with New Relic employees as well as other customers to get help and share best practices. Like all official New Relic open source projects, there's a related Community topic in the New Relic [Explorer's Hub](https://discuss.newrelic.com).
 
 We encourage you to bring your experiences and questions to the [Explorer's Hub](https://discuss.newrelic.com) where our community members collaborate on solutions and new ideas.
+
+## Verifying release integrity
+
+Every release attaches an `integrity-manifest.json` to its [GitHub Release](https://github.com/newrelic/video-bitmovin-js/releases) page containing SHA-384 and SHA-256 digests of the published CDN files.
+
+### Browser SRI (Subresource Integrity)
+
+Use the `sha384` value from the manifest as the `integrity` attribute when loading the script from the CDN:
+
+```html
+<script
+  src="https://download.newrelic.com/media-agents/browser/bitmovin/newrelic-video-bitmovin.X.Y.Z.min.js"
+  integrity="sha384-<value from integrity-manifest.json>"
+  crossorigin="anonymous">
+</script>
+```
+
+### Manual hash verification
+
+```bash
+VERSION="X.Y.Z"
+
+# Download the file and manifest
+curl -O https://download.newrelic.com/media-agents/browser/bitmovin/newrelic-video-bitmovin.${VERSION}.min.js
+curl -L -O https://github.com/newrelic/video-bitmovin-js/releases/download/v${VERSION}/integrity-manifest.json
+
+# Verify SHA-384 matches the manifest
+EXPECTED=$(jq -r --arg v "newrelic-video-bitmovin.${VERSION}.min.js" '.files[$v].sha384' integrity-manifest.json | sed 's/^sha384-//')
+ACTUAL=$(openssl dgst -sha384 -binary newrelic-video-bitmovin.${VERSION}.min.js | openssl base64 -A)
+[ "$EXPECTED" = "$ACTUAL" ] && echo "✓ Integrity verified" || echo "✗ MISMATCH — file may be tampered"
+```
+
+### Sigstore attestation
+
+For releases published via GitHub Actions, verify the build provenance using the [GitHub CLI](https://cli.github.com):
+
+```bash
+VERSION="X.Y.Z"
+
+curl -O https://download.newrelic.com/media-agents/browser/bitmovin/newrelic-video-bitmovin.${VERSION}.min.js
+gh attestation verify newrelic-video-bitmovin.${VERSION}.min.js \
+  --repo newrelic/video-bitmovin-js \
+  --signer-workflow newrelic/video-core-js/.github/workflows/npm-publish.yml
+```
+
+The `--signer-workflow` flag is required because the attestation is created by the shared `npm-publish.yml` workflow in `video-core-js`, not by a workflow in this repository. This confirms the file was built by the official release workflow and has not been tampered with after publishing.
 
 ## Contributing
 

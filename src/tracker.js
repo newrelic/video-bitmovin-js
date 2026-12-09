@@ -1,4 +1,4 @@
-import nrvideo from '@newrelic/video-core';
+import nrvideo, { getRegisteredHarvester } from '@newrelic/video-core';
 import { version } from '../package.json';
 import { BitmovinAdTracker } from './ads';
 
@@ -6,11 +6,18 @@ export default class BitmovinTracker extends nrvideo.VideoTracker {
   constructor(player, options) {
     super(player, options);
     this._trackerReadySent = false;
+    this._lastRenditionBitrate = undefined;
     nrvideo.Core.addTracker(this, options);
   }
 
   getTrackerName() {
     return 'bitmovin';
+  }
+
+  // Browser harvester registered by @newrelic/video-core (root and /browser entries).
+  // Without this, setHarvestInterval() is ignored and QoE drain wiring on start/end is skipped.
+  getHarvester() {
+    return getRegisteredHarvester('Browser');
   }
 
   getTrackerVersion() {
@@ -45,30 +52,57 @@ export default class BitmovinTracker extends nrvideo.VideoTracker {
     return this.player.isLive();
   }
 
+  // getVideoQuality() returns the *selected* quality, which under ABR is
+  // { id: 'auto', bitrate: null }. getPlaybackVideoData() is the rendition actually playing;
+  // it is still empty when 'playing' fires (CONTENT_START), so fall back to the rendition
+  // being downloaded, which is the one about to play.
+  getPlayingVideoQuality() {
+    const playing = this.player.getPlaybackVideoData && this.player.getPlaybackVideoData();
+    if (playing && playing.bitrate) return playing;
+    const downloading = this.player.getDownloadedVideoData && this.player.getDownloadedVideoData();
+    if (downloading && downloading.bitrate) return downloading;
+    return this.player.getVideoQuality();
+  }
+
   getRenditionBitrate() {
-    let qty = this.player.getVideoQuality();
+    let qty = this.getPlayingVideoQuality();
 
     if (qty) {
       return qty.bitrate;
     }
   }
 
+  // video-core 4.0.0 computed contentBitrate/adBitrate as getBitrate() || getWebkitBitrate() ||
+  // getRenditionBitrate() - since this tracker overrode only getRenditionBitrate(), that fallback
+  // chain is what actually populated contentBitrate/adBitrate all along (getWebkitBitrate() reads
+  // this.tag, which this tracker never sets; it uses this.player instead). video-core 5.x removed
+  // the fallback chain in favor of getBitrate() alone, and also moved contentManifestBitrate and
+  // getRenditionShift()'s up/down detection onto a new getManifestBitrate() method. Overriding both
+  // here keeps the existing signal flowing instead of silently reporting 0.
+  getBitrate() {
+    return this.getRenditionBitrate();
+  }
+
+  getManifestBitrate() {
+    return this.getRenditionBitrate();
+  }
+
   getRenditionName() {
-    let qty = this.player.getVideoQuality();
+    let qty = this.getPlayingVideoQuality();
     if (qty) {
       return qty.label;
     }
   }
 
   getRenditionWidth() {
-    let qty = this.player.getVideoQuality();
+    let qty = this.getPlayingVideoQuality();
     if (qty) {
       return qty.width;
     }
   }
 
   getRenditionHeight() {
-    let qty = this.player.getVideoQuality();
+    let qty = this.getPlayingVideoQuality();
     if (qty) {
       return qty.height;
     }
@@ -244,11 +278,6 @@ export default class BitmovinTracker extends nrvideo.VideoTracker {
   }
 
   unregisterListeners() {
-    console.log('Bitmovin player unregister', bitmovin.player);
-    console.log('Bitmovin player unregister2', bitmovin.player.PlayerEvent);
-    // let ev = bitmovin.player.PlayerEvent;
-    // let ev = PlayerEvent;
-
     this.player.off('sourceloaded', this.onDownload);
     this.player.off('ready', this.onReady);
     this.player.off('play', this.onPlay);
@@ -333,6 +362,11 @@ export default class BitmovinTracker extends nrvideo.VideoTracker {
   }
 
   onQualityChange() {
-    this.sendRenditionChanged();
+    // video-core 5.x no longer computes the up/down shift itself (getRenditionShift() is never
+    // called internally anymore) - it expects the caller to pass oldBitrate/newBitrate explicitly.
+    // Without this, every rendition-change event would silently stop reporting `shift` entirely.
+    const newBitrate = this.getRenditionBitrate();
+    this.sendRenditionChanged({ oldBitrate: this._lastRenditionBitrate, newBitrate });
+    this._lastRenditionBitrate = newBitrate;
   }
 }
