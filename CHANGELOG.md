@@ -1,3 +1,15 @@
+## [5.0.0](https://github.com/newrelic/video-bitmovin-js/compare/v4.0.0...v5.0.0) (2026-12-09)
+- **New feature: standalone agent decoupled with BA**
+- **New feature: upgrade to video-core v5 with browser entry and exports map**
+- **Bug fix: keep the tracker class as the ESM default export**
+- **Bug fix: properly unregister event listeners to prevent memory leaks**
+- **Bug fix: remove player listeners on dispose**
+- **Bug fix: removed github token**
+- **Bug fix: report playing rendition bitrate and wire browser harvester**
+- **Bug fix: Update package lock json with latest video core**
+- **Bug fix: update publish workflow to align with shared workflow contract**
+- **Bug fix: upgrade Node.js from 7 to 22 (CVE-2026-105481..106074)**
+
 # CHANGELOG
 
 All notable changes to this project will be documented in this file.
